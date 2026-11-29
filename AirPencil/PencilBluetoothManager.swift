@@ -120,8 +120,8 @@ final class PencilBluetoothManager: NSObject {
 
 extension PencilBluetoothManager: CBCentralManagerDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        let state = central.state
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            let state = central.state
             self.bluetoothState = state
             switch state {
             case .poweredOn:
@@ -147,25 +147,25 @@ extension PencilBluetoothManager: CBCentralManagerDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
-        let rssiVal = RSSI.intValue
-        guard rssiVal < 0, rssiVal > -105 else { return }
-        let advName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "Unnamed BLE Device"
-        let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
-        let isApple: Bool
-        let mfgHex: String
-        if let mfgData, mfgData.count >= 2 {
-            // Apple Company Identifier = 0x004C (little-endian: 0x4C, 0x00)
-            isApple = mfgData[0] == 0x4C && mfgData[1] == 0x00
-            mfgHex = mfgData.prefix(12).map { String(format: "%02X", $0) }.joined(separator: " ")
-        } else {
-            isApple = false
-            mfgHex = ""
-        }
-        let lower = advName.lowercased()
-        let isPencil = lower.contains("apple pencil") || lower.contains("pencil")
-        let id = peripheral.identifier
+        MainActor.assumeIsolated {
+            let rssiVal = RSSI.intValue
+            guard rssiVal < 0, rssiVal > -105 else { return }
+            let advName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "Unnamed BLE Device"
+            let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
+            let isApple: Bool
+            let mfgHex: String
+            if let mfgData, mfgData.count >= 2 {
+                // Apple Company Identifier = 0x004C (little-endian: 0x4C, 0x00)
+                isApple = mfgData[0] == 0x4C && mfgData[1] == 0x00
+                mfgHex = mfgData.prefix(12).map { String(format: "%02X", $0) }.joined(separator: " ")
+            } else {
+                isApple = false
+                mfgHex = ""
+            }
+            let lower = advName.lowercased()
+            let isPencil = lower.contains("apple pencil") || lower.contains("pencil")
+            let id = peripheral.identifier
 
-        Task { @MainActor in
             self.peripherals[id] = peripheral
             let item = DiscoveredPencil(
                 id: id,
@@ -186,9 +186,9 @@ extension PencilBluetoothManager: CBCentralManagerDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        let id = peripheral.identifier
-        let name = peripheral.name ?? "Apple Pencil"
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            let id = peripheral.identifier
+            let name = peripheral.name ?? "Apple Pencil"
             self.connectedID = id
             self.connectedName = name
             self.connectionStatus = "Connected to \(name)"
@@ -200,17 +200,17 @@ extension PencilBluetoothManager: CBCentralManagerDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        let msg = error?.localizedDescription ?? "Unknown error"
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            let msg = error?.localizedDescription ?? "Unknown error"
             self.connectionStatus = "Failed to connect: \(msg)"
             self.log("Connection failed: \(msg)")
         }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        let name = peripheral.name ?? "Apple Pencil"
-        let msg = error?.localizedDescription
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            let name = peripheral.name ?? "Apple Pencil"
+            let msg = error?.localizedDescription
             self.connectedID = nil
             self.batteryLevel = nil
             self.connectionStatus = msg == nil ? "Disconnected" : "Disconnected: \(msg!)"
@@ -225,10 +225,9 @@ extension PencilBluetoothManager: CBCentralManagerDelegate {
 
 extension PencilBluetoothManager: CBPeripheralDelegate {
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        let foundServices = peripheral.services ?? []
-        let errText = error?.localizedDescription
-        Task { @MainActor in
-            if let errText { self.log("Service discovery error: \(errText)"); return }
+        MainActor.assumeIsolated {
+            if let error { self.log("Service discovery error: \(error.localizedDescription)"); return }
+            let foundServices = peripheral.services ?? []
             self.log("Discovered \(foundServices.count) GATT service(s).")
             for service in foundServices {
                 peripheral.discoverCharacteristics(nil, for: service)
@@ -237,10 +236,10 @@ extension PencilBluetoothManager: CBPeripheralDelegate {
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        let chars = service.characteristics ?? []
-        let serviceUUID = service.uuid.uuidString
-        let charUUIDs = chars.map { $0.uuid.uuidString }
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            let chars = service.characteristics ?? []
+            let serviceUUID = service.uuid.uuidString
+            let charUUIDs = chars.map { $0.uuid.uuidString }
             let summary = GATTServiceSummary(id: serviceUUID, uuid: serviceUUID, characteristics: charUUIDs)
             if let idx = self.services.firstIndex(where: { $0.id == serviceUUID }) {
                 self.services[idx] = summary
@@ -262,9 +261,9 @@ extension PencilBluetoothManager: CBPeripheralDelegate {
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard let data = characteristic.value, !data.isEmpty else { return }
-        let uuid = characteristic.uuid
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            guard let data = characteristic.value, !data.isEmpty else { return }
+            let uuid = characteristic.uuid
             if uuid == Self.batteryLevelCharUUID {
                 self.batteryLevel = Int(data[0])
                 self.log("Battery level: \(data[0])%")
