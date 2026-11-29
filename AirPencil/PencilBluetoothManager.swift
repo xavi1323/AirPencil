@@ -147,11 +147,12 @@ extension PencilBluetoothManager: CBCentralManagerDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
+        let rssiVal = RSSI.intValue
+        guard rssiVal < 0, rssiVal > -105 else { return }
+        let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
+        let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
         MainActor.assumeIsolated {
-            let rssiVal = RSSI.intValue
-            guard rssiVal < 0, rssiVal > -105 else { return }
-            let advName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "Unnamed BLE Device"
-            let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
+            let advName = localName ?? peripheral.name ?? "Unnamed BLE Device"
             let isApple: Bool
             let mfgHex: String
             if let mfgData, mfgData.count >= 2 {
