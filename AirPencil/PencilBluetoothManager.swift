@@ -44,7 +44,7 @@ final class PencilBluetoothManager: NSObject {
     var firmwareVersion: String?
     var modelNumber: String?
     var services: [GATTServiceSummary] = []
-    var autoReconnect = true
+    var autoReconnect = false
     var logs: [String] = []
 
     override init() {
@@ -247,16 +247,10 @@ extension PencilBluetoothManager: CBPeripheralDelegate {
             } else {
                 self.services.append(summary)
             }
-            for ch in chars {
-                if ch.uuid == Self.batteryLevelCharUUID ||
-                   ch.uuid == Self.firmwareRevCharUUID ||
-                   ch.uuid == Self.hardwareRevCharUUID ||
-                   ch.uuid == Self.modelNumberCharUUID {
-                    peripheral.readValue(for: ch)
-                }
-                if ch.properties.contains(.notify) {
-                    peripheral.setNotifyValue(true, for: ch)
-                }
+            // Only read Battery Level (2A19) automatically — reading/subscribing to every
+            // encrypted HID/vendor characteristic at once causes iPadOS to spam the PIN dialog.
+            for ch in chars where ch.uuid == Self.batteryLevelCharUUID {
+                peripheral.readValue(for: ch)
             }
         }
     }
