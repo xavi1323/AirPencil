@@ -1,5 +1,5 @@
 import Foundation
-import CoreBluetooth
+@preconcurrency import CoreBluetooth
 import Observation
 
 struct DiscoveredPencil: Identifiable, Equatable {
