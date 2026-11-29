@@ -1,0 +1,33 @@
+name: AirPencil
+options:
+  bundleIdPrefix: com.airpencil
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.6"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "2"
+    SUPPORTS_MACCATALYST: NO
+targets:
+  AirPencil:
+    type: application
+    platform: iOS
+    sources:
+      - path: AirPencil
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airpencil.app
+        PRODUCT_NAME: AirPencil
+        INFOPLIST_KEY_CFBundleDisplayName: AirPencil
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "AirPencil scans for and connects to your Apple Pencil (1st generation) over Bluetooth Low Energy."
+        INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription: "AirPencil connects to your Apple Pencil (1st generation) over Bluetooth."
+        INFOPLIST_KEY_UIBackgroundModes: bluetooth-central
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
